@@ -111,7 +111,7 @@ class _ApplicationStore<T extends Record<string, any>> {
    * when the value of `key` passes the `valueCheck` function (if one is supplied).
    * @param listener Listener function
    * @param key Key to check for updates
-   * @param expectValue Optional function to assert the value of `key` when it updates.
+   * @param valueCheck Optional function to assert the value of `key` when it updates.
    * @returns Unsubscribe function
    */
   subscribeOnce<K extends keyof T>(
