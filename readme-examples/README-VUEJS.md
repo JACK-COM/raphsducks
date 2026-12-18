@@ -1,51 +1,70 @@
-# VueJS mixin example
+# Using raphsducks with Vue 3
 
-This VueJS mixin connects a component to a state.
-The component will subscribe on mount, and unsubscribe when removed from the DOM.
+The composable below turns one key of a `raphsducks` store into a read-only Vue ref. Templates and computed values that use the ref update when that key changes, and the subscription ends when the component unmounts.
 
-```typescript
-import AppStore from "./path/to/my/state.js";
+The example uses this store:
 
-const GlobalStateMixin = {
-  data() {
-    // The "stateKeys" property will be used to selectively react to global state changes.
-    // See the "onAppState" method below. It should be overridden by subcomponents. 
-    return { unsubscribe: null, stateKeys: ["todos"], store: {} };
-  },
+```ts
+// stores.ts
+import createState from "@jackcom/raphsducks";
 
-  /* Subscribe to global app state and set initial component state */
-  mounted() {
-    this.unsubscribe = AppStore.subscribe(this.onAppState);
-    this.onAppState(AppStore.getState(), this.stateKeys);
-  },
+export type ToDo = { title: string; done: boolean };
 
-  /* Unsubscribe from global app state */
-  beforeUnmount() {
-    this.unsubscribe();
-  },
-
-  methods: {
-    /**
-     * Update component's local state with data from global state
-     * @param {{[x:string]: any}} state Global App State
-     * @param {string[]} updatedKeys List of keys that were just updated
-     */
-    onAppState(state, updatedKeys) {
-      // Only update with values that this component cares about.
-      const updates = updatedKeys.reduce((agg, key) => {
-        if (this.stateKeys.includes(key)) agg[key] = state[key];
-        return agg;
-      }, {});
-
-      // Update object reference so dependant UI can refresh
-      this.store = { ...this.store, ...updates };
-    },
-  },
-};
-
-export default GlobalStateMixin;
+export const todoStore = createState({
+  todos: [] as ToDo[],
+  filter: "all" as "all" | "open" | "done",
+});
 ```
 
+## The `useStoreValue` composable
+
+Copy this into your app (e.g. `composables/useStoreValue.ts`):
+
+```ts
+import { onScopeDispose, shallowRef, type ShallowRef } from "vue";
+import type { Store } from "@jackcom/raphsducks";
+
+/** A read-only ref that tracks `store`'s value for `key`. Call it in `setup()`. */
+export function useStoreValue<S, K extends keyof S>(
+  store: Store<S>,
+  key: K
+): Readonly<ShallowRef<S[K]>> {
+  const value = shallowRef(store.getState()[key]) as ShallowRef<S[K]>;
+  const unsubscribe = store.subscribeToKeys((updates) => {
+    value.value = updates[key] as S[K];
+  }, [key]);
+
+  onScopeDispose(unsubscribe);
+  return value;
+}
+```
+
+It uses `shallowRef` because each update already hands over a fresh copy of the value, so Vue has no reason to watch inside it.
+
+## Use it in a component
+
+```vue
+<script setup lang="ts">
+import { useStoreValue } from "./composables/useStoreValue";
+import { todoStore } from "./stores";
+
+const todos = useStoreValue(todoStore, "todos");
+
+function addTodo(title: string) {
+  todoStore.todos([...todoStore.getState().todos, { title, done: false }]);
+}
+</script>
+
+<template>
+  <ul>
+    <li v-for="todo in todos" :key="todo.title">{{ todo.title }}</li>
+  </ul>
+  <button @click="addTodo('Pet the cat')">Add</button>
+</template>
+```
+
+The ref is read-only: change state through the store (`todoStore.todos(...)`), and every component using that key updates.
+
 > [!NOTE]
-> You don't *need* to subscribe to a `state` instance in order to either read from or write to it.
-> Use `state.getState()` to read the current properties of state at any time.
+> You don't *need* to subscribe to a store in order to read from or write to it.
+> Use `store.getState()` to read the current state at any time.

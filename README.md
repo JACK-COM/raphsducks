@@ -1,4 +1,4 @@
-# Raph's Ducks v3
+# Raph's Ducks v4
 
 - A simple Javascript state manager.
 - API is based on the Redux core
@@ -17,7 +17,7 @@ I'll eat my very ~~javascript~~ typescript.
 
 ---
 
-- [Raph's Ducks v3](#raphs-ducks-v3)
+- [Raph's Ducks v4](#raphs-ducks-v4)
   - [Installation](#installation)
   - [Quick start](#quick-start)
   - [Define your state](#define-your-state)
@@ -30,6 +30,8 @@ I'll eat my very ~~javascript~~ typescript.
       - [Listen for SPECIFIC CHANGES to specific keys](#listen-for-specific-changes-to-specific-keys)
   - [Preserving state](#preserving-state)
     - [LocalStorage with serialize](#localstorage-with-serialize)
+    - [Values JSON can't hold](#values-json-cant-hold)
+  - [Use with frontend frameworks](#use-with-frontend-frameworks)
   - [Reference](#reference)
     - [createState](#createstate)
     - [ApplicationStore](#applicationstore)
@@ -39,6 +41,7 @@ I'll eat my very ~~javascript~~ typescript.
       - [Example Listener](#example-listener)
   - [What does it NOT do?](#what-does-it-not-do)
   - [Deprecated Versions](#deprecated-versions)
+    - [Migrating from `v3x` to `v4x`](#migrating-from-v3x-to-v4x)
     - [Migrating from `v1x` to `v2x`](#migrating-from-v1x-to-v2x)
   - [iFAQs (Infrequently Asked Questions)](#ifaqs-infrequently-asked-questions)
     - [What is `raphsducks`?](#what-is-raphsducks)
@@ -55,7 +58,7 @@ I'll eat my very ~~javascript~~ typescript.
 ## Installation
 
 ```bash
-npm i -s @jackcom/raphsducks
+npm i @jackcom/raphsducks
 ```
 
 ---
@@ -67,7 +70,7 @@ The following snippet is a high-level overview. If you're working with typescrip
 ```ts
 import createState from '@jackcom/raphsducks';
 
-// The state instance you will actual use. 
+// The state instance you will actually use.
 const store = createState({
   todos: [],
   truthy: false,
@@ -124,7 +127,7 @@ export default store;
 >
 > This is not an issue if you are using vanilla JavaScript.
   
-In the example above, both `todos` and `truthy` will become functions on `store`.
+In the example above, every key (`todos`, `truthy`, `counter` and `nullableString`) becomes a function on `store`.
 
 ### Use TypeScript
 
@@ -134,7 +137,7 @@ Cast object types in your initial state to avoid type assertion errors. This pre
 
   ```ts
   // A single `To do` object (e.g. for a to-do list)
-  type ToDo = { title: string, description?: string, done: boolean };
+  type ToDo = { title: string, done: boolean };
 
   // Create an instance with your initial state. This example uses inline type
   // definitions.
@@ -154,9 +157,10 @@ Cast object types in your initial state to avoid type assertion errors. This pre
   - **Example 1**: Type-cast your initial state to get TS warnings for missing properties.
 
     ```ts
-    // IMPORTANT: Use "<value> || null" for falsy values.
+    // IMPORTANT: Use "<type> | null" for any key that can be null.
+    type ToDo = { title: string, done: boolean };
     type MyState = {
-      todos: { title: string, value: boolean }[];
+      todos: ToDo[];
       truthy: boolean;
       counter: number;
       nullableString: string | null;
@@ -176,13 +180,13 @@ Cast object types in your initial state to avoid type assertion errors. This pre
 
     ```ts
     type MyState = {
-      todos: { title: string, value: boolean }[];
+      todos: ToDo[];
       truthy: boolean;
       counter: number;
-      nullableString: string;
+      nullableString: string | null;
     };
 
-    const store = createState<MyState>( /* initialState */ );
+    const store = createState<MyState>({ todos: [], truthy: false, counter: 0, nullableString: null });
     store.truthy("A string"); // TS Error: function expects boolean
     ```
 
@@ -193,7 +197,7 @@ You can update one key at a time, or several at once. In TypeScript, the value t
 ```ts
 // Ex. 1: Update one key at a time
 // Notify subscribers that "todos" was changed
-store.todos([{ title: "Write code", value: true }]); 
+store.todos([{ title: "Write code", done: true }]); 
 
 // Notify subscribers that "truthy" was changed
 store.truthy(false); 
@@ -201,7 +205,7 @@ store.truthy(false);
 // Ex. 2: Update several keys at once. Subscribers are notified once per 'multiple' call.
 // Notify subscribers that "truthy" and "todos" were changed
 store.multiple({
-    todos: [{ title: "Write code", value: true }],
+    todos: [{ title: "Write code", done: true }],
     truthy: true,
 }); 
 ```
@@ -213,7 +217,7 @@ store.multiple({
 ```ts
 // Updating an array property (CORRECT WAY)
 const oldTodos = store.getState().todos
-const newTodos = [...oldTodos, { title: "New task", value: false }]
+const newTodos = [...oldTodos, { title: "New task", done: false }]
 
 store.multiple({
     todos: newTodos,
@@ -278,7 +282,7 @@ There are other ways to subscribe to your state instance. Some of them allow you
   }, 'todos');
 
   // You can pre-emptively skip the state-update by unsubscribing first:
-  unsubscribe(); // 'doSomethingElse' won't get called when state updates
+  unsubscribe(); // 'doSomethingWith' won't get called when state updates
   ```
 
 - **Subscribe once to a specific value**
@@ -296,11 +300,11 @@ There are other ways to subscribe to your state instance. Some of them allow you
     'counter', 
 
     // only call the listener if "state.counter" is 3 or greater
-    (count) => count >= 3 
+    (count) => count >= 3
   );
 
   // Pre-emptively skip the state-update by unsubscribing first:
-  unsubscribe(); // 'doSomethingElse' won't get called when state updates
+  unsubscribe(); // 'doSomethingWith' won't get called when state updates
   ```
 
 ### Tactical Subscriptions
@@ -317,8 +321,8 @@ const unsubscribe = store.subscribeToKeys(
   (state) => {
     // This will continue to receive updates for both keys until you unsubscribe
     const {todos, counter} = state; // "todos" OR "counter" may be undefined
-    if (todos) doSomethingWith(todos);
-    if (counter) doSomethingElseWith(counter);
+    if (todos !== undefined) doSomethingWith(todos);
+    if (counter !== undefined) doSomethingElseWith(counter);
   }, 
   
   // Only tell us when either of these keys changes
@@ -337,16 +341,16 @@ unsubscribe();
 You can mitigate uncertainty by providing a value-checker. While it doesn't guarantee that your keys will be present, you may at least ensure that the keys have the values you want on them.
 
 ```ts
-const unsubscribe = store.subscribeOnce(
+const unsubscribe = store.subscribeToKeys(
   // LISTENER: Run this when state.todos and/or state.counter is changed
   (state) => {
     // EITHER "todos" OR "counter" may be undefined. At least one key
     // is guaranteed to be present.
     const {todos, counter} = state;
-    // If "todos" is present, it will have more than 3 todos (see VALUE-CHECKER below) 
-    if (todos) doSomethingWith(todos);
-    // If "counter" is present, it will be >= 3 (see VALUE-CHECKER below) 
-    if (counter) doSomethingElseWith(counter);
+    // If "todos" is present, it will have more than 3 todos (see VALUE-CHECKER below)
+    if (todos !== undefined) doSomethingWith(todos);
+    // If "counter" is present, it will be >= 3 (see VALUE-CHECKER below)
+    if (counter !== undefined) doSomethingElseWith(counter);
   }, 
 
   // KEYS: listen for changes to "state.counter" OR "state.todos"
@@ -355,39 +359,71 @@ const unsubscribe = store.subscribeOnce(
   // VALUE-CHECKER: make sure the keys have specific values
   (key, value) => {
     // call LISTENER only when "state.counter" changes to 3 or greater
-    if (key === "counter") return value >= 3; 
-    
+    // (TypeScript can't tell which key's value this is, so check its type too.)
+    if (key === "counter") return typeof value === "number" && value >= 3;
+
     // call LISTENER when state has more than 3 todos added
-    if (key === "todos") return value.length > 3; 
-  } 
+    if (key === "todos") return Array.isArray(value) && value.length > 3;
+
+    return false;
+  }
 );
 
-// Pre-emptively skip the state-update by unsubscribing first:
-unsubscribe(); // 'doSomethingElse' won't get called when state updates
+// Stop listening when done:
+unsubscribe();
 ```
 
 ## Preserving state
 
-Since this is an unopinionated library, you can preserve your state data in any manner that best-fits your application. The `.getState()` method returns a plain Javascript Object, which you can `JSON.stringify` and write to `localStorage` (in a browser) or to some database or other logging function. The `ApplicationStore` class now provides a `serialize` method that returns a string representation of your state:
+Since this is an unopinionated library, you can preserve your state data in any manner that best-fits your application. `serialize` returns your state (or only the keys you name) as a JSON string, and `hydrate` puts it back:
 
 ```ts
-store.serialize(); // JSON string: "{\"counter\": 0 ... }"
+const saved = store.serialize(); // JSON string: "{\"counter\":0 ... }"
+const savedTodos = store.serialize(["todos"]); // only "todos"
+
+store.hydrate(saved); // restores every saved key in one update
 ```
 
-Of course, this is only useful if your objects are serializable. If you store complex objects with their own methods and such -- and you _can_ -- this will not preserve their methods.
+`hydrate` ignores any saved key your state no longer has, so data saved by an older version of your app loads without errors. If a key's _type_ changed between versions, converting the old value is up to you.
 
 ### LocalStorage with serialize
 
 ```ts
-// EXAMPLE: save and load user state with localstorage
-localStorage.setItem("user", store.serialize()); // save current state
+// EXAMPLE: save user state to localStorage
+localStorage.setItem("user", store.serialize());
 
-// EXAMPLE Load app state from localstorage
-const stateStr = localStorage.getItem("user");
-if (user) store.multiple(JSON.parse(stateStr));
+// EXAMPLE: load it back on startup
+const saved = localStorage.getItem("user");
+if (saved) store.hydrate(saved);
 ```
 
-You can use the return value of `serialize` wherever it makes the most sense for your app.
+### Values JSON can't hold
+
+`JSON.stringify` turns a `Set` or `Map` into `{}` and a `Date` into a string. Pass a replacer to `serialize` and a reviver to `hydrate` to convert them yourself:
+
+```ts
+const store = createState({ tags: new Set<string>() });
+
+const saved = store.serialize(undefined, (_key, value) =>
+  value instanceof Set ? { $set: [...value] } : value
+);
+
+store.hydrate(saved, (_key, value) =>
+  value && value.$set ? new Set(value.$set) : value
+);
+```
+
+Methods on class instances are not preserved: a restored object is a plain object unless your reviver rebuilds it.
+
+---
+
+## Use with frontend frameworks
+
+A store works anywhere JavaScript runs, so there is no adapter to install: subscribe when a component mounts, and unsubscribe when it unmounts.
+
+- [React](/readme-examples/README-REACTJS.md): a `useStore` hook built on `useSyncExternalStore`
+- [Vue 3](/readme-examples/README-VUEJS.md): a `useStore` composable
+- [Svelte](/readme-examples/README-SVELTE.md): a readable store you can use with `$store` syntax
 
 ---
 
@@ -408,35 +444,41 @@ You can use the return value of `serialize` wherever it makes the most sense for
 
 ### ApplicationStore
 
-State instance returned from `createState()`. View full API and method explanations in [API](/readme-pages/API.md).
+State instance returned from `createState()`. View full API and method explanations in [API](/readme-pages/API.md). Below, `S` is the type of your initial state.
 
 ```ts
-class ApplicationStore {
-  getState(): StoreInstance;
-  
-  multiple(changes: Partial<StoreInstance>): void;
-  
+type Store<S> = {
+  getState(): S;
+
+  multiple(changes: Partial<S>): void;
+
   reset(clearSubscribers?: boolean): void;
 
-  serialize(): string;
-  
-  subscribe(listener: ListenerFn): Unsubscriber;
-  
-  subscribeOnce<K extends keyof StoreInstance>(
-      listener: ListenerFn,
-      key?: K,
-      valueCheck?: (some: StoreInstance[K]) => boolean
-  ): void;
+  serialize(keys?: (keyof S)[], replacer?: (key: string, value: any) => any): string;
 
-  subscribeToKeys<K extends keyof StoreInstance>(
-      listener: ListenerFn,
-      keys: K[],
-      valueCheck?: (key: K, expectedValue: any) => boolean
+  hydrate(saved: string | Partial<S>, reviver?: (key: string, value: any) => any): void;
+
+  subscribe(listener: ListenerFn<S>): Unsubscriber;
+
+  subscribeOnce(listener: ListenerFn<S>): Unsubscriber;
+  subscribeOnce<K extends keyof S>(
+      listener: ListenerFn<Pick<S, K>>,
+      key: K,
+      valueCheck?: (value: S[K]) => boolean
   ): Unsubscriber;
 
-  // This represents any key in the object passed into 'createState'
-  [x: string]: StoreUpdaterFn | any;
-}
+  subscribeToKeys<K extends keyof S>(
+      listener: ListenerFn<Partial<Pick<S, K>>>,
+      keys: K[],
+      valueCheck?: (key: K, value: S[K]) => boolean
+  ): Unsubscriber;
+
+  /** Number of current subscribers */
+  readonly subscribers: number;
+} & {
+  // One updater per key in the object passed into 'createState'
+  [K in keyof S]: (value: S[K]) => void;
+};
 ```
 
 ---
@@ -472,16 +514,15 @@ A basic Listener receives the updated application state, and the names of any ch
 
 ```ts
 // Assume you have a local copy of some state value here
-let localTodos = [];
+let localTodos: ToDo[] = [];
 
-function myListener(newState: object, updtedKeys: string[]) {
-  // You can check if your property changed
-  if (newState.todos === localTodos) return; 
+function myListener(newState: { todos: ToDo[] }, updatedKeys: string[]) {
+  // Check if your property was one of the recently-updated keys.
+  // (Comparing `newState.todos === localTodos` won't work: every listener
+  // receives a fresh copy of state.)
+  if (!updatedKeys.includes("todos")) return;
 
-  // or just check if it was one of the recently-updated keys
-  if (!updtedKeys.includes("todos")) return;
-
-  // `state.someProperty` changed: do something with it! Be somebody!
+  // `state.todos` changed: do something with it! Be somebody!
   localTodos = newState.todos;
 }
 ```
@@ -494,7 +535,7 @@ You can define your `listener` where it makes the most sense (i.e. as either a s
 
 This is a purely in-memory state manager: it does NOT
 
-- Serialize data and/or interact with other storage mechanisms (e.g. `localStorage` or `sessionStorage`).
+- Write to storage (e.g. `localStorage`, `sessionStorage` or a database). `serialize` and `hydrate` hand you a string; where it goes is up to you.
 - Prevent you from implementing any additional storage mechanisms
 - Conflict with any other state managers
 
@@ -506,9 +547,20 @@ Looking for something? Some items may be in [`v.0.5.x` documentation](/README-v-
 
 ---
 
+### Migrating from `v3x` to `v4x`
+
+`v4` changes a few TypeScript types and one method. Plain JavaScript code only needs the `serialize` change.
+
+- **`serialize(modified)` is now `serialize(keys?, replacer?)`.** If you passed a modified copy of your state, call `JSON.stringify(yourCopy)` instead. To load saved state, use the new `hydrate`.
+- **Unknown keys are type errors.** `store.typo(1)` used to compile and throw at runtime; now TypeScript catches it.
+- **`subscribeToKeys` listeners receive a `Partial` state.** A watched key may be missing from an update, so check it before use.
+- **`subscribeOnce` needs a key to use a value check.** `subscribeOnce(listener, undefined, check)` is now a type error, since the check never ran.
+- **Your initial-state object is no longer frozen.** `createState` keeps its own copy.
+- **Method names can't be state keys.** A key such as `reset`, `subscribe` or the new `hydrate` used to replace that method silently; `createState` now throws instead. The same goes for names every object inherits, such as `toString` and `constructor`.
+
 ### Migrating from `v1x` to `v2x`
 
-Although not exactly "deprecated", `v1.X.X` will receive reduced support as of June 2022. It is recommended that you upgrade to the `v2.X.X` libraryas soon as possible. The migration should be as simple as running `npm i @jackcom/raphsducks@latest`, since the underlying API has not changed.
+Although not exactly "deprecated", `v1.X.X` will receive reduced support as of June 2022. It is recommended that you upgrade to the `v2.X.X` library as soon as possible. The migration should be as simple as running `npm i @jackcom/raphsducks@latest`, since the underlying API has not changed.
 
 ---
 
@@ -537,7 +589,7 @@ You can think of it as a light cross between [Redux](https://www.npmjs.com/packa
 - **You can use it in a pure NodeJS environment**
 - No `Actions`, `dispatchers`, or `reducers`
 - You can use with any UI framework like ReactJS, SvelteJS, or Vue
-- ~~No serialization~~ You can request the current state as a JSON string, but the instance doesn't care what you do with it.
+- ~~No serialization~~ You can get the current state as a JSON string (and load it back), but the instance doesn't care where you keep it.
 
 ### 1. Why did you choose that name?
 
@@ -567,7 +619,7 @@ This is just a JS class. It can be restricted to [a single component](/readme-pa
 
 _No restrictions; only Javascript._
 
-For a ReactJS example, see [ReactJS State Subscription via useEffect](./readme-examples/README-REACTJS.md). For usage with VueJS, see [VueJS mixin example](./readme-examples/README-VUEJS.md)
+See [Use with frontend frameworks](#use-with-frontend-frameworks) for React, Vue and Svelte examples.
 
 ---
 
@@ -605,13 +657,13 @@ The core class remains a plain JS object, now with a single external dependency:
 - In `v3`, `rxjs` was replaced with `ImmutableJS`
 
 ```bash
-$. git clone <https://github.com/JACK-COM/raphsducks.git> && npm install
+git clone https://github.com/JACK-COM/raphsducks.git && cd raphsducks && npm install
 ```
 
 Run tests:
 
 ```bash
-$. npm test
+npm test
 ```
 
 ## Release notes
@@ -626,4 +678,7 @@ $. npm test
 >   - Updates `subscribeToKeys`
 > - Version `3.X.X`
 >   - Replaces `rxjs` with `immutablejs` for maximum profit
+> - Version `4.X.X`
+>   - Adds `hydrate`, and `serialize` takes a key list
+>   - Tightens TypeScript types (see [Migrating from `v3x` to `v4x`](#migrating-from-v3x-to-v4x))
 >
