@@ -172,6 +172,8 @@ function isObjectLiteral(value: unknown): value is object {
  * A state instance: the methods above, plus one updater per key of your
  * initial state (e.g. `store.todos([...])` updates `state.todos`).
  */
+// The mapped type copies only the class's public members: intersecting the
+// class itself would carry its private fields and make Store nominal.
 export type Store<S> = { [M in keyof ApplicationStore<S>]: ApplicationStore<S>[M] } & {
   [k in keyof S]: StoreUpdaterFn<S[k]>;
 } & { [x: string]: any };
