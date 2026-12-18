@@ -52,13 +52,16 @@ export function useStoreValue<S, K extends keyof S>(store: Store<S>, key: K): S[
     };
   }, [store, key]);
 
-  // The third argument serves server rendering, which reads the same store.
+  // The third argument is the server-render snapshot; it reuses the client one.
   return useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot);
 }
 ```
 
 > [!WARNING]
 > Don't pass `() => store.getState()[key]` straight to `useSyncExternalStore`. `getState()` returns a fresh copy every time, so React sees a "new" value on every check and re-renders forever. The hook above keeps one copy, and replaces it only when the store says `key` changed.
+
+> [!NOTE]
+> With server rendering, a store created at module level is shared by every request the server handles. Keep per-user data out of it on the server, or create the store per request.
 
 ## Read state in a component
 
@@ -81,7 +84,7 @@ Unsubscribing is automatic: React calls the unsubscribe function when the compon
 
 ## Update state
 
-Updates don't need a hook. Call the store from any event handler, effect, or plain module:
+Updates don't need a hook: call the store from any event handler, effect, or plain module. This component reads with the hook and writes through the store:
 
 ```tsx
 import { useStoreValue } from "./hooks/useStoreValue";
@@ -99,7 +102,7 @@ export function TodoList() {
           <li key={todo.title}>{todo.title}</li>
         ))}
       </ul>
-      <button onClick={() => addTodo("Pet the cat")}>Add</button>
+      <button onClick={() => addTodo(`Pet the cat (${todos.length + 1})`)}>Add</button>
     </>
   );
 }

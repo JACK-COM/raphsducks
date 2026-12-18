@@ -1,8 +1,8 @@
 # Using raphsducks with Svelte
 
-Svelte components read stores with the `$store` syntax, as long as the store follows Svelte's store contract. The helper below wraps one key of a `raphsducks` store in a Svelte `readable` store, which follows that contract for you. It works in Svelte 3, 4 and 5.
+Svelte components read stores with the `$store` syntax. The helper below wraps one key of a `raphsducks` store in a Svelte `readable`, which satisfies Svelte's store contract. It works in Svelte 3, 4 and 5.
 
-The example uses this store:
+Every snippet below reads from this store:
 
 ```ts
 // stores.ts
@@ -18,7 +18,7 @@ export const todoStore = createState({
 
 ## The `toReadable` helper
 
-Copy this into your app (e.g. `lib/toReadable.ts`):
+Save this as `lib/toReadable.ts`:
 
 ```ts
 import { readable, type Readable } from "svelte/store";
@@ -56,7 +56,7 @@ This component uses Svelte 5 syntax; in Svelte 3 or 4, write `on:click` instead 
     <li>{todo.title}</li>
   {/each}
 </ul>
-<button onclick={() => addTodo("Pet the cat")}>Add</button>
+<button onclick={() => addTodo(`Pet the cat (${$todos.length + 1})`)}>Add</button>
 ```
 
 Writes go through `todoStore`, and `$todos` follows in every component that reads it. Create each readable once (in a module, as above) and share it, rather than calling `toReadable` inside every component.

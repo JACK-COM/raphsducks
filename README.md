@@ -386,7 +386,7 @@ store.hydrate(saved); // restores every saved key in one update
 
 `hydrate` ignores any saved key your state no longer has, so data saved by an older version of your app loads without errors. If a key's _type_ changed between versions, converting the old value is up to you.
 
-Saved data that can't be read (invalid JSON, or anything but an object) leaves your state untouched, and `hydrate` returns `false` instead of throwing. It returns `true` when it read the data.
+Saved data that can't be read (invalid JSON, or anything but an object) leaves your state untouched, and `hydrate` returns `false` instead of throwing. A successful read returns `true`.
 
 ### LocalStorage with serialize
 
@@ -421,10 +421,10 @@ Methods on class instances are not preserved: a restored object is a plain objec
 
 ## Use with frontend frameworks
 
-A store works anywhere JavaScript runs, so there is no adapter to install: subscribe when a component mounts, and unsubscribe when it unmounts.
+A store works anywhere JavaScript runs, so there is no adapter to install. Each guide below shows a small helper that subscribes when a component mounts and unsubscribes when it unmounts.
 
-- [React](/readme-examples/README-REACTJS.md): a `useStore` hook built on `useSyncExternalStore`
-- [Vue 3](/readme-examples/README-VUEJS.md): a `useStore` composable
+- [React](/readme-examples/README-REACTJS.md): a `useStoreValue` hook built on `useSyncExternalStore`
+- [Vue 3](/readme-examples/README-VUEJS.md): a `useStoreValue` composable
 - [Svelte](/readme-examples/README-SVELTE.md): a readable store you can use with `$store` syntax
 
 ---
@@ -551,13 +551,13 @@ Looking for something? Some items may be in [`v.0.5.x` documentation](/README-v-
 
 ### Migrating from `v3x` to `v4x`
 
-`v4` changes a few TypeScript types and one method. Plain JavaScript code only needs the `serialize` change.
+`v4` changes a few TypeScript types, one method, and two runtime behaviors. Plain JavaScript code is affected by the `serialize`, frozen-state and method-name changes only.
 
 - **`serialize(modified)` is now `serialize(keys?, replacer?)`.** If you passed a modified copy of your state, call `JSON.stringify(yourCopy)` instead. To load saved state, use the new `hydrate`.
-- **Unknown keys are type errors.** `store.typo(1)` used to compile and throw at runtime; now TypeScript catches it.
+- **Unknown keys are type errors.** `store.typo(1)` used to compile and fail at runtime; TypeScript now rejects it.
 - **`subscribeToKeys` listeners receive a `Partial` state.** A watched key may be missing from an update, so check it before use.
-- **`subscribeOnce` needs a key to use a value check.** `subscribeOnce(listener, undefined, check)` is now a type error, since the check never ran.
-- **Your initial-state object is no longer frozen.** `createState` keeps its own copy.
+- **`subscribeOnce` needs a key to use a value check.** `subscribeOnce(listener, undefined, check)` never ran the check, so it is now a type error.
+- **Your initial-state object is no longer frozen.** `createState` keeps its own copy, so mutate yours if you like; the store will not notice.
 - **Method names can't be state keys.** A key such as `reset`, `subscribe` or the new `hydrate` used to replace that method silently; `createState` now throws instead. The same goes for names every object inherits, such as `toString` and `constructor`.
 
 ### Migrating from `v1x` to `v2x`

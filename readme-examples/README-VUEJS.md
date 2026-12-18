@@ -18,7 +18,7 @@ export const todoStore = createState({
 
 ## The `useStoreValue` composable
 
-Copy this into your app (e.g. `composables/useStoreValue.ts`):
+Put this in `composables/useStoreValue.ts`, or wherever your app keeps shared helpers:
 
 ```ts
 import { onScopeDispose, shallowRef, type ShallowRef } from "vue";
@@ -39,7 +39,7 @@ export function useStoreValue<S, K extends keyof S>(
 }
 ```
 
-It uses `shallowRef` because each update already hands over a fresh copy of the value, so Vue has no reason to watch inside it.
+It uses `shallowRef` because each update hands over a fresh copy of the value; deep reactivity would only add cost.
 
 ## Use it in a component
 
@@ -59,7 +59,7 @@ function addTodo(title: string) {
   <ul>
     <li v-for="todo in todos" :key="todo.title">{{ todo.title }}</li>
   </ul>
-  <button @click="addTodo('Pet the cat')">Add</button>
+  <button @click="addTodo(`Pet the cat (${todos.length + 1})`)">Add</button>
 </template>
 ```
 

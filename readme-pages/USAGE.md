@@ -151,6 +151,6 @@ store.myNumbers([1,2,3]); // Type error: cannot assign `number` to `never`
 
 Some illustrative examples using popular front-end frameworks are provided below:
 
-* [React: a `useStore` hook](/readme-examples/README-REACTJS.md)
-* [Vue 3: a `useStore` composable](/readme-examples/README-VUEJS.md)
+* [React: a `useStoreValue` hook](/readme-examples/README-REACTJS.md)
+* [Vue 3: a `useStoreValue` composable](/readme-examples/README-VUEJS.md)
 * [Svelte: a readable store](/readme-examples/README-SVELTE.md)
