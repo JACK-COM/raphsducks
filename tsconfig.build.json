@@ -1,6 +1,4 @@
 {
-  // Declarations for lib/ (and tsup's settings). Tests stay out of the emit,
-  // and Node's types stay out of the library, which runs in any JS runtime.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,

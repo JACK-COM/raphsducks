@@ -1,3 +1,7 @@
+// node --test runs this file by stripping types without checking them: imports
+// need their real ".ts" extension and syntax must be erasable (tsconfig.json's
+// allowImportingTsExtensions and erasableSyntaxOnly), and `npm run typecheck`
+// is the only thing type-checking it.
 import assert from "node:assert/strict";
 import { after, afterEach, describe, it, mock } from "node:test";
 import createState from "./index.ts";

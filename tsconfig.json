@@ -1,6 +1,4 @@
 {
-  // The editor's config, and `npm run typecheck`: every file in src, tests
-  // included. The build reads tsconfig.build.json, which drops the tests.
   "compilerOptions": {
     "esModuleInterop": true,
     "lib": ["ESNext"],
@@ -17,8 +15,6 @@
     "useDefineForClassFields": true,
     "types": ["node"],
     "noEmit": true,
-    // node --test runs the .ts sources directly by stripping types: imports
-    // need their real ".ts" extension, and syntax must be erasable.
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
