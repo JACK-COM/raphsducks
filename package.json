@@ -61,17 +61,17 @@
     "bamp-major": "npm version major -m \"%s\""
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "husky": "^9.1.7",
-    "prettier": "^3.10.2",
-    "tsup": "^8.5.1",
-    "typescript": "^7.0.2"
+    "prettier": "^3.10.3",
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "immutable": "^5.2.1"
   },
   "allowScripts": {
-    "esbuild@0.27.7": true,
+    "esbuild@0.28.2": true,
     "fsevents@2.3.3": true
   }
 }
