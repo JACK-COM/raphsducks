@@ -46,7 +46,7 @@
   "license": "WTFPL",
   "scripts": {
     "clean": "rm -rf lib/",
-    "build": "tsup && tsc -p tsconfig.build.json --emitDeclarationOnly && node scripts/emit-dts.mjs",
+    "build": "tsup && tsc -p tsconfig.build.json && node scripts/emit-dts.mjs",
     "typecheck": "tsc --noEmit",
     "test-watch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --watch src/*.test.ts",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/*.test.ts",

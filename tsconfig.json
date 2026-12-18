@@ -2,8 +2,6 @@
   // The editor's config, and `npm run typecheck`: every file in src, tests
   // included. The build reads tsconfig.build.json, which drops the tests.
   "compilerOptions": {
-    "allowJs": true,
-    "declaration": true,
     "esModuleInterop": true,
     "lib": ["ESNext"],
     "module": "esnext",
@@ -11,12 +9,10 @@
     "noImplicitAny": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
-    "outDir": "lib",
     "rootDir": "src",
     "resolveJsonModule": true,
     "sourceMap": false,
     "strict": true,
-    "stripInternal": true,
     "target": "es2020",
     "useDefineForClassFields": true,
     "types": ["node"],
