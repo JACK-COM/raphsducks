@@ -386,6 +386,8 @@ store.hydrate(saved); // restores every saved key in one update
 
 `hydrate` ignores any saved key your state no longer has, so data saved by an older version of your app loads without errors. If a key's _type_ changed between versions, converting the old value is up to you.
 
+Saved data that can't be read (invalid JSON, or anything but an object) leaves your state untouched, and `hydrate` returns `false` instead of throwing. It returns `true` when it read the data.
+
 ### LocalStorage with serialize
 
 ```ts
@@ -456,7 +458,7 @@ type Store<S> = {
 
   serialize(keys?: (keyof S)[], replacer?: (key: string, value: any) => any): string;
 
-  hydrate(saved: string | Partial<S>, reviver?: (key: string, value: any) => any): void;
+  hydrate(saved: string | Partial<S>, reviver?: (key: string, value: any) => any): boolean;
 
   subscribe(listener: ListenerFn<S>): Unsubscriber;
 

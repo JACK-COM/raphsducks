@@ -396,7 +396,7 @@ describe("Application State Manager", () => {
     unsub();
     assert.equal(({} as Record<string, unknown>).polluted, undefined);
     assert.equal(listener.mock.callCount(), 0);
-    assert.throws(() => DefaultState.hydrate("{"), SyntaxError);
+    assert.equal(DefaultState.hydrate("{"), false);
   });
 
   it("Rejects state keys that would replace a method or field", () => {
@@ -409,8 +409,31 @@ describe("Application State Manager", () => {
     );
   });
 
-  it("Rejects saved state that is not an object", () => {
-    assert.throws(() => DefaultState.hydrate("[1,2]"), /key-value object/);
+  it("Ignores unreadable saved state without throwing", () => {
+    const listener = mock.fn();
+    const unsub = DefaultState.subscribe(listener);
+    const before = DefaultState.getState();
+    for (const bad of ["{", "", "undefined", "[1,2]", "null", '"text"', "42"]) {
+      assert.equal(DefaultState.hydrate(bad), false, bad);
+    }
+    // @ts-expect-error: callers without types can still pass anything
+    assert.equal(DefaultState.hydrate(null), false);
+    const failingReviver = () => {
+      throw new Error("reviver bug");
+    };
+    assert.equal(DefaultState.hydrate('{"someString":"x"}', failingReviver), false);
+    unsub();
+    assert.equal(listener.mock.callCount(), 0);
+    assert.deepEqual(DefaultState.getState(), before);
+    assert.equal(DefaultState.hydrate('{"someString":"ok"}'), true);
+  });
+
+  it("Still reports a listener's error during hydrate", () => {
+    const unsub = DefaultState.subscribe(() => {
+      throw new Error("listener bug");
+    });
+    assert.throws(() => DefaultState.hydrate('{"someString":"boom"}'), /listener bug/);
+    unsub();
   });
 
   it("Applies subscribeOnce's value check to any key, even a falsy one", () => {

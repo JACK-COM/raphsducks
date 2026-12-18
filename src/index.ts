@@ -53,23 +53,32 @@ class ApplicationStore<T> {
   /**
    * Restore state from `serialize` output (or a plain object). Keys this state
    * does not have are ignored; the rest update together, like `multiple`.
+   * Saved data that can't be read (invalid JSON, or not an object) leaves
+   * state untouched instead of throwing.
    * @param saved A JSON string, or an object of state values
    * @param reviver Optional `JSON.parse` reviver, used when `saved` is a string
+   * @returns `true` if `saved` was read, `false` if it was ignored
    */
   hydrate(
     saved: string | Partial<T>,
     reviver?: (this: any, key: string, value: any) => any
-  ): void {
-    const parsed: unknown =
-      typeof saved === "string" ? JSON.parse(saved, reviver) : saved;
-    if (!isObjectLiteral(parsed)) {
-      throw new Error("Saved state needs to be a key-value object literal");
+  ): boolean {
+    let parsed: unknown = saved;
+    if (typeof saved === "string") {
+      try {
+        parsed = JSON.parse(saved, reviver);
+      } catch {
+        return false;
+      }
     }
+    if (!isObjectLiteral(parsed)) return false;
 
     // Only known keys are read from `parsed`. That keeps `__proto__` out because
     // the constructor rejects it (and every other inherited name) as a state key.
     const known = Object.keys(parsed).filter((k) => this.state.has(k as keyof T));
+    // Outside the try above: a listener's own error still reaches the caller.
     this.updateState(parsed as Partial<T>, known as (keyof T)[]);
+    return true;
   }
 
   /** Get [a copy of] the current application state */

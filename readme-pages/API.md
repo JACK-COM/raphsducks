@@ -52,21 +52,24 @@ Any mention of `state` is a reference to your initial state, which you pass into
   ): string;
 ```
 
-`hydrate(saved, reviver?): void`
+`hydrate(saved, reviver?): boolean`
 
 * Restore state from `serialize` output (or a plain object), notifying subscribers once.
 * Keys your state does not have are ignored.
+* Saved data that can't be read (invalid JSON, or not an object) is ignored too: state stays as it was, and `hydrate` returns `false`.
 * Optionally takes a `JSON.parse` reviver, used when `saved` is a string.
 
 ```typescript
   /**
    * @param {string | object} saved -> JSON string or object of state values
    * @param {Function} reviver -> (Optional) `JSON.parse` reviver
+   *
+   * @returns {boolean} `true` if `saved` was read, `false` if it was ignored
    */
   hydrate(
     saved: string | Partial<state>,
     reviver?: (key: string, value: any) => any
-  ): void;
+  ): boolean;
 ```
 
 `subscribe(fn): unsubscribeFn`
