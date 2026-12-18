@@ -471,7 +471,7 @@ describe("Application State High Intensity", () => {
   const unsubscribers: Unsubscriber[] = [];
   // create listeners
   let i = 0;
-  const limit = 650;
+  const limit = 1000;
   const control = {
     lastOne() {},
     listener: (state: any, k: string[]) => {
