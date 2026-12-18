@@ -63,21 +63,28 @@ class ApplicationStore<T> {
     saved: string | Partial<T>,
     reviver?: (this: any, key: string, value: any) => any
   ): boolean {
-    let parsed: unknown = saved;
-    if (typeof saved === "string") {
-      try {
-        parsed = JSON.parse(saved, reviver);
-      } catch {
-        return false;
-      }
-    }
-    if (!isObjectLiteral(parsed)) return false;
+    let changes: Partial<T>;
+    let known: (keyof T)[];
+    try {
+      const parsed: unknown =
+        typeof saved === "string" ? JSON.parse(saved, reviver) : saved;
+      if (!isObjectLiteral(parsed)) return false;
 
-    // Only known keys are read from `parsed`. That keeps `__proto__` out because
-    // the constructor rejects it (and every other inherited name) as a state key.
-    const known = Object.keys(parsed).filter((k) => this.state.has(k as keyof T));
-    // Outside the try above: a listener's own error still reaches the caller.
-    this.updateState(parsed as Partial<T>, known as (keyof T)[]);
+      // Only known keys are read from `parsed`. That keeps `__proto__` out because
+      // the constructor rejects it (and every other inherited name) as a state key.
+      known = Object.keys(parsed).filter((k) => this.state.has(k as keyof T)) as (keyof T)[];
+      const source = parsed as Record<keyof T, unknown>;
+      changes = Object.fromEntries(known.map((k) => [k, source[k]])) as Partial<T>;
+
+      // Valid JSON can still nest too deeply for `getState` to copy; finding out
+      // after the update would leave the store unreadable.
+      Map(changes).toJS();
+    } catch {
+      return false;
+    }
+
+    // Outside the try: a listener's own error still reaches the caller.
+    this.updateState(changes, known);
     return true;
   }
 

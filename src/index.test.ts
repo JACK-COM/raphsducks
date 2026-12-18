@@ -428,6 +428,18 @@ describe("Application State Manager", () => {
     assert.equal(DefaultState.hydrate('{"someString":"ok"}'), true);
   });
 
+  it("Ignores saved state nested too deeply to copy, and stays readable", () => {
+    const deep = '{"someString":' + "[".repeat(5000) + "]".repeat(5000) + "}";
+    const throwingGetter = {
+      get someString(): string {
+        throw new Error("getter bug");
+      },
+    };
+    assert.equal(DefaultState.hydrate(deep), false);
+    assert.equal(DefaultState.hydrate(throwingGetter), false);
+    assert.equal(DefaultState.getState().someString, "");
+  });
+
   it("Still reports a listener's error during hydrate", () => {
     const unsub = DefaultState.subscribe(() => {
       throw new Error("listener bug");
