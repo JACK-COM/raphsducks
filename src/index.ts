@@ -26,6 +26,10 @@ class ApplicationStore<T> {
     // Turn every key in the `state` representation into a method on the instance.
     // `Store<T>` carries each updater's per-key type for consumers.
     for (const key of Object.keys(initialState) as (keyof T)[]) {
+      // An updater named like a method or field (e.g. "reset") would replace it.
+      if (key in this) {
+        throw new Error(`"${String(key)}" is reserved and can't be a state key`);
+      }
       const updater = (value: T[keyof T] | null = null): void =>
         this.updateState({ [key]: value } as Partial<T>, [key]);
       (this as any)[key] = updater;
@@ -62,11 +66,9 @@ class ApplicationStore<T> {
       throw new Error("Saved state needs to be a key-value object literal");
     }
 
+    // Only known keys are read from `parsed`, so `__proto__` and friends never are.
     const known = Object.keys(parsed).filter((k) => this.state.has(k as keyof T));
-    const changes = Object.fromEntries(
-      known.map((k) => [k, (parsed as Record<string, unknown>)[k]])
-    );
-    this.updateState(changes as Partial<T>, known as (keyof T)[]);
+    this.updateState(parsed as Partial<T>, known as (keyof T)[]);
   }
 
   /** Get [a copy of] the current application state */

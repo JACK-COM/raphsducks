@@ -388,6 +388,21 @@ describe("Application State Manager", () => {
     assert.deepEqual([...store.getState().tags], ["a", "b"]);
   });
 
+  it("Ignores prototype keys, unknown-only saves and keeps JSON errors", () => {
+    const listener = mock.fn();
+    const unsub = DefaultState.subscribe(listener);
+    DefaultState.hydrate('{"__proto__":{"polluted":1},"gone":1}');
+    unsub();
+    assert.equal(({} as Record<string, unknown>).polluted, undefined);
+    assert.equal(listener.mock.callCount(), 0);
+    assert.throws(() => DefaultState.hydrate("{"), SyntaxError);
+  });
+
+  it("Rejects state keys that would replace a method or field", () => {
+    assert.throws(() => createState({ reset: 0 }), /"reset" is reserved/);
+    assert.throws(() => createState({ state: 0 }), /"state" is reserved/);
+  });
+
   it("Rejects saved state that is not an object", () => {
     assert.throws(() => DefaultState.hydrate("[1,2]"), /key-value object/);
   });
