@@ -9,6 +9,10 @@ import { defineConfig } from "tsup";
 // `@jackcom/raphsducks/lib/types` keeps resolving (preserved in package.json
 // "exports"); existing consumers of that subpath are unaffected.
 //
+// tsconfig.json covers src and the tests, for editors and `npm run typecheck`.
+// The build reads tsconfig.build.json instead, which drops the tests and Node's
+// types (the library runs in any JS runtime).
+//
 // `dts` is off: tsup bundles rollup-plugin-dts, which is built against the old
 // JS TypeScript compiler and crashes on TypeScript 7's native one. Declarations
 // come from `tsc --emitDeclarationOnly` plus scripts/emit-dts.mjs, run after
@@ -21,5 +25,6 @@ export default defineConfig({
   clean: true,
   outDir: "lib",
   target: "es2020",
-  sourcemap: false
+  sourcemap: false,
+  tsconfig: "tsconfig.build.json"
 });

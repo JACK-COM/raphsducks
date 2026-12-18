@@ -1,3 +1,7 @@
+// node --test runs this file by stripping types without checking them: imports
+// need their real ".ts" extension and syntax must be erasable (tsconfig.json's
+// allowImportingTsExtensions and erasableSyntaxOnly), and `npm run typecheck`
+// is the only thing type-checking it.
 import assert from "node:assert/strict";
 import { after, afterEach, describe, it, mock } from "node:test";
 import createState from "./index.ts";
@@ -67,7 +71,21 @@ describe("Application State Manager", () => {
   });
 
   it("Accepts only initialized properties", () => {
+    // @ts-expect-error: "invalid" is not a key of this state
     assert.throws(() => DefaultState.invalid(true));
+  });
+
+  it("Leaves the caller's initial-state object unfrozen", () => {
+    const own = { count: 0 };
+    createState(own);
+    assert.equal(Object.isFrozen(own), false);
+  });
+
+  it("Rejects missing state and updates with its own error", () => {
+    // @ts-expect-error: null is not a valid initial state
+    assert.throws(() => createState(null), /needs to be an object/);
+    // @ts-expect-error: null is not a valid update
+    assert.throws(() => DefaultState.multiple(null), /key-value object/);
   });
 
   it("Updates a property ONCE if no other properties change", () => {
@@ -341,9 +359,125 @@ describe("Application State Manager", () => {
     cleanup();
   });
 
-  it("Serializes a state instance", () => {
-    const str = DefaultState.serialize();
-    assert.equal(typeof str, "string");
+  it("Serializes a state instance, or only some keys", () => {
+    DefaultState.someString("saved");
+    assert.deepEqual(JSON.parse(DefaultState.serialize()), {
+      todos: [],
+      someBoolean: false,
+      someString: "saved",
+    });
+    assert.equal(DefaultState.serialize(["someString"]), '{"someString":"saved"}');
+  });
+
+  it("Hydrates known keys in one update and ignores unknown ones", () => {
+    const listener = mock.fn();
+    const unsub = DefaultState.subscribe(listener);
+    DefaultState.hydrate('{"someString":"restored","someBoolean":true,"gone":1}');
+    unsub();
+
+    assert.equal(listener.mock.callCount(), 1);
+    assert.deepEqual(listener.mock.calls[0].arguments[1], ["someString", "someBoolean"]);
+    assert.equal(DefaultState.getState().someString, "restored");
+    assert.equal("gone" in DefaultState.getState(), false);
+  });
+
+  it("Round-trips values JSON cannot hold through replacer and reviver", () => {
+    const store = createState({ tags: new Set<string>() });
+    store.tags(new Set(["a", "b"]));
+    const saved = store.serialize(undefined, (_k, v) =>
+      v instanceof Set ? { $set: [...v] } : v,
+    );
+    store.reset();
+    store.hydrate(saved, (_k, v) => (v && v.$set ? new Set(v.$set) : v));
+    assert.deepEqual([...store.getState().tags], ["a", "b"]);
+  });
+
+  it("Ignores prototype keys, unknown-only saves and keeps JSON errors", () => {
+    const listener = mock.fn();
+    const unsub = DefaultState.subscribe(listener);
+    DefaultState.hydrate('{"__proto__":{"polluted":1},"gone":1}');
+    DefaultState.hydrate(JSON.parse('{"__proto__":{"polluted":1}}'));
+    unsub();
+    assert.equal(({} as Record<string, unknown>).polluted, undefined);
+    assert.equal(listener.mock.callCount(), 0);
+    assert.equal(DefaultState.hydrate("{"), false);
+  });
+
+  it("Rejects state keys that would replace a method or field", () => {
+    assert.throws(() => createState({ reset: 0 }), /"reset" is reserved/);
+    assert.throws(() => createState({ state: 0 }), /"state" is reserved/);
+    assert.throws(() => createState({ toString: 0 }), /"toString" is reserved/);
+    assert.throws(
+      () => createState(JSON.parse('{"__proto__":0}')),
+      /"__proto__" is reserved/,
+    );
+  });
+
+  it("Ignores unreadable saved state without throwing", () => {
+    const listener = mock.fn();
+    const unsub = DefaultState.subscribe(listener);
+    const before = DefaultState.getState();
+    for (const bad of ["{", "", "undefined", "[1,2]", "null", '"text"', "42"]) {
+      assert.equal(DefaultState.hydrate(bad), false, bad);
+    }
+    // @ts-expect-error: callers without types can still pass anything
+    assert.equal(DefaultState.hydrate(null), false);
+    const failingReviver = () => {
+      throw new Error("reviver bug");
+    };
+    assert.equal(DefaultState.hydrate('{"someString":"x"}', failingReviver), false);
+    unsub();
+    assert.equal(listener.mock.callCount(), 0);
+    assert.deepEqual(DefaultState.getState(), before);
+    assert.equal(DefaultState.hydrate('{"someString":"ok"}'), true);
+  });
+
+  it("Ignores saved state nested too deeply to copy, and stays readable", () => {
+    const deep = '{"someString":' + "[".repeat(5000) + "]".repeat(5000) + "}";
+    const throwingGetter = {
+      get someString(): string {
+        throw new Error("getter bug");
+      },
+    };
+    assert.equal(DefaultState.hydrate(deep), false);
+    assert.equal(DefaultState.hydrate(throwingGetter), false);
+    assert.equal(DefaultState.getState().someString, "");
+  });
+
+  it("Still reports a listener's error during hydrate", () => {
+    const unsub = DefaultState.subscribe(() => {
+      throw new Error("listener bug");
+    });
+    assert.throws(() => DefaultState.hydrate('{"someString":"boom"}'), /listener bug/);
+    unsub();
+  });
+
+  it("Applies subscribeOnce's value check to any key, even a falsy one", () => {
+    const store = createState({ "": 0, other: 0 });
+    const listener = mock.fn();
+    store.subscribeOnce(listener, "", (v) => v === 1);
+    store.other(1);
+    assert.equal(listener.mock.callCount(), 0);
+    store[""](1);
+    assert.equal(listener.mock.callCount(), 1);
+  });
+
+  it("Types updaters and listeners from the initial state", () => {
+    // Checked by `npm run typecheck`; never called.
+    void (() => {
+      // @ts-expect-error: someString takes a string
+      DefaultState.someString(5);
+      DefaultState.subscribeToKeys(
+        (state) => {
+          // @ts-expect-error: a watched key may be absent from the update
+          const s: string = state.someString;
+          return s;
+        },
+        ["someString", "someBoolean"],
+      );
+      // @ts-expect-error: a value check needs a key
+      DefaultState.subscribeOnce(() => {}, undefined, () => true);
+    });
   });
 });
 
@@ -353,7 +487,7 @@ describe("Application State High Intensity", () => {
   const unsubscribers: Unsubscriber[] = [];
   // create listeners
   let i = 0;
-  const limit = 650;
+  const limit = 1000;
   const control = {
     lastOne() {},
     listener: (state: any, k: string[]) => {

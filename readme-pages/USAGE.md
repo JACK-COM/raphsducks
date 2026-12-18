@@ -7,7 +7,7 @@
   - [Usage - Core Concepts](#usage---core-concepts)
     - [Create your state instance](#create-your-state-instance)
     - [Use the state instance](#use-the-state-instance)
-    - [3. Access values in the current state](#3-access-values-in-the-current-state)
+    - [Access values in the current state](#access-values-in-the-current-state)
       - [Read the current state](#read-the-current-state)
       - [Subscribe to the current state](#subscribe-to-the-current-state)
       - [Use a one-time subscription](#use-a-one-time-subscription)
@@ -28,9 +28,12 @@ Initialize your `state` in a file (or application component, or, you know, where
 import createState from '@jackcom/raphsducks';
 
 // State definition: the object-literal you pass in is your state.
+type ToDo = { title: string, done: boolean };
+
 const store = createState({
-    todos: [],
+    todos: [] as ToDo[],
     someOtherValue: false,
+    numValue: 0,
 });
 
 // (OPTIONAL) export for use in other parts of your app
@@ -46,16 +49,16 @@ Use your `state` in a file (or application component, or, you know, wherever)
     import store from './path/to/MyApplicationStore.js';
 
     // 1a) Update one key at a time:
-    store.todos([{ title: "Write code", value: true }]);
+    store.todos([{ title: "Write code", done: true }]);
     store.someOtherValue(true);
     // 1b) Update multiple keys at once:
     store.multiple({
-        todos: [{ title: "Write code", value: true }],
+        todos: [{ title: "Write code", done: true }],
         someOtherValue: true,
     });
 ```
 
-### 3. Access values in the current state
+### Access values in the current state
 
 #### Read the current state
 
@@ -93,7 +96,7 @@ Check current state. You can get the entire state object,
 
 ```typescript
     // Subscribe ONCE for updates. When the target 'key' is updated, your listener
-    // will be triggered with only that value, and subsequently unsubscribed. 
+    // receives the updated state, and is then unsubscribed.
     // Below, we listen until 'state.numValue' is updated:
     const listener = ({numValue}:{numValue: number}) => {
         // ... do something with 'numValue'
@@ -108,11 +111,11 @@ Check current state. You can get the entire state object,
 
 > [!NOTE]
 > Don't use uninstantiated keys at runtime, or you will get an error! The following
-> will throw an error if `invalidKey` is not in the initial state object:
+> will throw an error if `wellThisIsNew` is not in the initial state object:
 >
 > ```javascript
 > store.multiple({ wellThisIsNew: true, todos: [ ... ] })
-> // ERROR: 'wellThisIsNew' is not in this state instance
+> // Error: There is no "wellThisIsNew" in this state instance.
 > ```
 
 ---
@@ -148,5 +151,6 @@ store.myNumbers([1,2,3]); // Type error: cannot assign `number` to `never`
 
 Some illustrative examples using popular front-end frameworks are provided below:
 
-* [React: Using Functional Components](/readme-examples/README-REACTJS.md)
-* [VueJS (2x, 3x) Mixin](/readme-examples/README-VUEJS.md)
+* [React: a `useStoreValue` hook](/readme-examples/README-REACTJS.md)
+* [Vue 3: a `useStoreValue` composable](/readme-examples/README-VUEJS.md)
+* [Svelte: a readable store](/readme-examples/README-SVELTE.md)

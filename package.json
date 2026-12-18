@@ -1,6 +1,6 @@
 {
   "name": "@jackcom/raphsducks",
-  "version": "3.2.6",
+  "version": "4.0.0",
   "description": "A lightweight pubsub (publish-subscribe) state manager.",
   "main": "./lib/index.js",
   "module": "./lib/index.mjs",
@@ -46,32 +46,28 @@
   "license": "WTFPL",
   "scripts": {
     "clean": "rm -rf lib/",
-    "build": "tsup && tsc --emitDeclarationOnly && node scripts/emit-dts.mjs",
-    "deploy": "npm run build && npm pack && npm publish",
-    "deploy:black": "npm run build && npm pack && npm publish --tag black",
-    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "build": "tsup && tsc -p tsconfig.build.json && node scripts/emit-dts.mjs",
+    "typecheck": "tsc --noEmit",
     "test-watch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --watch src/*.test.ts",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/*.test.ts",
     "preview": "npm run build && npm pack && rm -rf *.tgz",
-    "prepublish": "npm run build",
-    "postpublish": "git push origin --tags",
     "prepare": "husky",
     "bamp-patch": "npm version patch -m \"%s\"",
     "bamp-minor": "npm version minor -m \"%s\"",
     "bamp-major": "npm version major -m \"%s\""
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.12",
     "husky": "^9.1.7",
-    "prettier": "^3.9.10",
-    "tsup": "^8.5.1",
-    "typescript": "^7.0.2"
+    "prettier": "^3.10.3",
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2"
   },
   "dependencies": {
-    "immutable": "^5.1.9"
+    "immutable": "^5.2.1"
   },
   "allowScripts": {
-    "esbuild@0.27.2": true,
+    "esbuild@0.28.2": true,
     "fsevents@2.3.3": true
   }
 }

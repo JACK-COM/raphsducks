@@ -32,6 +32,6 @@ jobs:
       - run: npm run build
       - run: npm test
       # OIDC auth via the trusted-publisher config on npmjs.com; no token needed,
-      # provenance is attached automatically. --ignore-scripts skips the package's
-      # local-oriented postpublish `git push --tags`.
+      # provenance is attached automatically. --ignore-scripts keeps lifecycle
+      # scripts (husky's `prepare` included) out of the publish step.
       - run: npm publish --ignore-scripts --access public
