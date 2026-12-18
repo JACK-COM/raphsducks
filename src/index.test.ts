@@ -392,6 +392,7 @@ describe("Application State Manager", () => {
     const listener = mock.fn();
     const unsub = DefaultState.subscribe(listener);
     DefaultState.hydrate('{"__proto__":{"polluted":1},"gone":1}');
+    DefaultState.hydrate(JSON.parse('{"__proto__":{"polluted":1}}'));
     unsub();
     assert.equal(({} as Record<string, unknown>).polluted, undefined);
     assert.equal(listener.mock.callCount(), 0);
@@ -401,6 +402,11 @@ describe("Application State Manager", () => {
   it("Rejects state keys that would replace a method or field", () => {
     assert.throws(() => createState({ reset: 0 }), /"reset" is reserved/);
     assert.throws(() => createState({ state: 0 }), /"state" is reserved/);
+    assert.throws(() => createState({ toString: 0 }), /"toString" is reserved/);
+    assert.throws(
+      () => createState(JSON.parse('{"__proto__":0}')),
+      /"__proto__" is reserved/,
+    );
   });
 
   it("Rejects saved state that is not an object", () => {

@@ -66,7 +66,8 @@ class ApplicationStore<T> {
       throw new Error("Saved state needs to be a key-value object literal");
     }
 
-    // Only known keys are read from `parsed`, so `__proto__` and friends never are.
+    // Only known keys are read from `parsed`. That keeps `__proto__` out because
+    // the constructor rejects it (and every other inherited name) as a state key.
     const known = Object.keys(parsed).filter((k) => this.state.has(k as keyof T));
     this.updateState(parsed as Partial<T>, known as (keyof T)[]);
   }
