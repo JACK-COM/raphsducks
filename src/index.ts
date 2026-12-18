@@ -33,12 +33,40 @@ class ApplicationStore<T> {
   }
 
   /**
-   * Returns a shallow conversion of the state as a string. Accepts
-   * a user-modified version of the state (for example, if you want
-   * to manually preserve or convert Sets and Maps)
+   * Get the current state (or only `keys`, if supplied) as a JSON string.
+   * Pair with `hydrate` to restore it.
+   * @param keys Optional list of state keys to include
+   * @param replacer Optional `JSON.stringify` replacer, e.g. to convert Sets or Maps
    */
-  serialize(modified?: unknown): string {
-    return JSON.stringify(modified || this.state.toJSON());
+  serialize(
+    keys?: (keyof T)[],
+    replacer?: (this: any, key: string, value: any) => any
+  ): string {
+    const state = keys ? this.state.filter((_, k) => keys.includes(k)) : this.state;
+    return JSON.stringify(state.toJSON(), replacer);
+  }
+
+  /**
+   * Restore state from `serialize` output (or a plain object). Keys this state
+   * does not have are ignored; the rest update together, like `multiple`.
+   * @param saved A JSON string, or an object of state values
+   * @param reviver Optional `JSON.parse` reviver, used when `saved` is a string
+   */
+  hydrate(
+    saved: string | Partial<T>,
+    reviver?: (this: any, key: string, value: any) => any
+  ): void {
+    const parsed: unknown =
+      typeof saved === "string" ? JSON.parse(saved, reviver) : saved;
+    if (!isObjectLiteral(parsed)) {
+      throw new Error("Saved state needs to be a key-value object literal");
+    }
+
+    const known = Object.keys(parsed).filter((k) => this.state.has(k as keyof T));
+    const changes = Object.fromEntries(
+      known.map((k) => [k, (parsed as Record<string, unknown>)[k]])
+    );
+    this.updateState(changes as Partial<T>, known as (keyof T)[]);
   }
 
   /** Get [a copy of] the current application state */
@@ -80,13 +108,13 @@ class ApplicationStore<T> {
    * @returns Unsubscribe function
    */
   subscribeToKeys<K extends keyof T>(
-    listener: ListenerFn<Pick<T, K>>,
+    listener: ListenerFn<Partial<Pick<T, K>>>,
     keys: K[],
     valueCheck: (key: K, value: T[K]) => boolean = () => true
   ): Unsubscriber {
     return this.subscribe((newState, updatedKeys) => {
       // Only notify this listener for changes to specified keys
-      const listenerUpdates = {} as Pick<T, K>;
+      const listenerUpdates: Partial<Pick<T, K>> = {};
       for (const key of keys) {
         if (updatedKeys.includes(key) && valueCheck(key, newState[key]))
           listenerUpdates[key] = newState[key];
@@ -98,15 +126,24 @@ class ApplicationStore<T> {
   }
 
   /**
-   * Subscribe until a specified `key` is updated, then unsubscribe. Optionally takes
-   * a value-checker in case you want to subscribe until a particular value is received.
-   * It creates a new subscriber that triggers the listener when `key` is updated, and/or
-   * when the value of `key` passes the `valueCheck` function (if one is supplied).
+   * Subscribe to the next state update, then unsubscribe.
    * @param listener Listener function
-   * @param key Optional key to check for updates
+   * @returns Unsubscribe function
+   */
+  subscribeOnce(listener: ListenerFn<T>): Unsubscriber;
+  /**
+   * Subscribe until `key` is updated (and, if supplied, its new value passes
+   * `valueCheck`), then unsubscribe.
+   * @param listener Listener function
+   * @param key Key to check for updates
    * @param valueCheck Optional function to assert the value of `key` when it updates.
    * @returns Unsubscribe function
    */
+  subscribeOnce<K extends keyof T>(
+    listener: ListenerFn<Pick<T, K>>,
+    key: K,
+    valueCheck?: (value: T[K]) => boolean
+  ): Unsubscriber;
   subscribeOnce<K extends keyof T>(
     listener: ListenerFn<Pick<T, K>>,
     key?: K,
@@ -114,7 +151,8 @@ class ApplicationStore<T> {
   ): Unsubscriber {
     const unsubscribe = this.subscribe((next, updated) => {
       // Stop if key wasn't updated or doesn't have required value
-      if (key && (!updated.includes(key) || !valueCheck(next[key]))) return;
+      if (key !== undefined && (!updated.includes(key) || !valueCheck(next[key])))
+        return;
 
       listener(next, updated as K[]);
       unsubscribe();
@@ -176,7 +214,7 @@ function isObjectLiteral(value: unknown): value is object {
 // class itself would carry its private fields and make Store nominal.
 export type Store<S> = { [M in keyof ApplicationStore<S>]: ApplicationStore<S>[M] } & {
   [k in keyof S]: StoreUpdaterFn<S[k]>;
-} & { [x: string]: any };
+};
 
 // Re-export the full public type surface from the package root so consumers can
 // import every type from "@jackcom/raphsducks" directly. The "./lib/types"
