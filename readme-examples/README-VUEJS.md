@@ -66,5 +66,5 @@ function addTodo(title: string) {
 The ref is read-only: change state through the store (`todoStore.todos(...)`), and every component using that key updates.
 
 > [!NOTE]
-> You don't *need* to subscribe to a store in order to read from or write to it.
+> You don't *need* to subscribe to a store to read from or write to it.
 > Use `store.getState()` to read the current state at any time.

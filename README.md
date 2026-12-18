@@ -127,7 +127,7 @@ export default store;
 >
 > This is not an issue if you are using vanilla JavaScript.
   
-In the example above, every key (`todos`, `truthy`, `counter` and `nullableString`) becomes a function on `store`.
+In the example above, every key (`todos`, `truthy`, `counter`, and `nullableString`) becomes a function on `store`.
 
 ### Use TypeScript
 
@@ -421,7 +421,7 @@ Methods on class instances are not preserved: a restored object is a plain objec
 
 ## Use with frontend frameworks
 
-A store works anywhere JavaScript runs, so there is no adapter to install. Each guide below shows a small helper that subscribes when a component mounts and unsubscribes when it unmounts.
+A store is plain JavaScript, so any framework can use it directly. Each guide below shows a small helper that subscribes when a component mounts and unsubscribes when it unmounts.
 
 - [React](/readme-examples/README-REACTJS.md): a `useStoreValue` hook built on `useSyncExternalStore`
 - [Vue 3](/readme-examples/README-VUEJS.md): a `useStoreValue` composable
@@ -537,7 +537,7 @@ You can define your `listener` where it makes the most sense (i.e. as either a s
 
 This is a purely in-memory state manager: it does NOT
 
-- Write to storage (e.g. `localStorage`, `sessionStorage` or a database). `serialize` and `hydrate` hand you a string; where it goes is up to you.
+- Write to storage (e.g. `localStorage`, `sessionStorage`, or a database). `serialize` and `hydrate` hand you a string; where it goes is up to you.
 - Prevent you from implementing any additional storage mechanisms
 - Conflict with any other state managers
 
@@ -551,14 +551,14 @@ Looking for something? Some items may be in [`v.0.5.x` documentation](/README-v-
 
 ### Migrating from `v3x` to `v4x`
 
-`v4` changes a few TypeScript types, one method, and two runtime behaviors. Plain JavaScript code is affected by the `serialize`, frozen-state and method-name changes only.
+`v4` changes a few TypeScript types, one method, and two runtime behaviors. Plain JavaScript code is affected by the `serialize`, frozen-state, and method-name changes only.
 
 - **`serialize(modified)` is now `serialize(keys?, replacer?)`.** If you passed a modified copy of your state, call `JSON.stringify(yourCopy)` instead. To load saved state, use the new `hydrate`.
 - **Unknown keys are type errors.** `store.typo(1)` used to compile and fail at runtime; TypeScript now rejects it.
 - **`subscribeToKeys` listeners receive a `Partial` state.** A watched key may be missing from an update, so check it before use.
 - **`subscribeOnce` needs a key to use a value check.** `subscribeOnce(listener, undefined, check)` never ran the check, so it is now a type error.
 - **Your initial-state object is no longer frozen.** `createState` keeps its own copy, so mutate yours if you like; the store will not notice.
-- **Method names can't be state keys.** A key such as `reset`, `subscribe` or the new `hydrate` used to replace that method silently; `createState` now throws instead. The same goes for names every object inherits, such as `toString` and `constructor`.
+- **Method names can't be state keys.** A key such as `reset`, `subscribe`, or the new `hydrate` used to replace that method silently; `createState` now throws instead. The same goes for names every object inherits, such as `toString` and `constructor`.
 
 ### Migrating from `v1x` to `v2x`
 
@@ -621,7 +621,7 @@ This is just a JS class. It can be restricted to [a single component](/readme-pa
 
 _No restrictions; only Javascript._
 
-See [Use with frontend frameworks](#use-with-frontend-frameworks) for React, Vue and Svelte examples.
+See [Use with frontend frameworks](#use-with-frontend-frameworks) for React, Vue, and Svelte examples.
 
 ---
 

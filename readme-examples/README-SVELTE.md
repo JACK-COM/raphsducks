@@ -1,6 +1,6 @@
 # Using raphsducks with Svelte
 
-Svelte components read stores with the `$store` syntax. The helper below wraps one key of a `raphsducks` store in a Svelte `readable`, which satisfies Svelte's store contract. It works in Svelte 3, 4 and 5.
+Svelte components read stores with the `$store` syntax. The helper below wraps one key of a `raphsducks` store in a Svelte `readable`, which satisfies Svelte's store contract. It works in Svelte 3, 4, and 5.
 
 Every snippet below reads from this store:
 
