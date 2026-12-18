@@ -21,5 +21,6 @@ export default defineConfig({
   clean: true,
   outDir: "lib",
   target: "es2020",
-  sourcemap: false
+  sourcemap: false,
+  tsconfig: "tsconfig.build.json"
 });
