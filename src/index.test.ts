@@ -70,6 +70,19 @@ describe("Application State Manager", () => {
     assert.throws(() => DefaultState.invalid(true));
   });
 
+  it("Leaves the caller's initial-state object unfrozen", () => {
+    const own = { count: 0 };
+    createState(own);
+    assert.equal(Object.isFrozen(own), false);
+  });
+
+  it("Rejects missing state and updates with its own error", () => {
+    // @ts-expect-error: null is not a valid initial state
+    assert.throws(() => createState(null), /needs to be an object/);
+    // @ts-expect-error: null is not a valid update
+    assert.throws(() => DefaultState.multiple(null), /key-value object/);
+  });
+
   it("Updates a property ONCE if no other properties change", () => {
     const listener = mock.fn();
     const unsub = DefaultState.subscribe(listener);
